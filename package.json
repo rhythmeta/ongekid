@@ -1,0 +1,10 @@
+{
+  "name": "ongekid",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build:static-bundle": "node src/build.js",
+    "build:catalog": "node src/build.js --catalog-only"
+  }
+}

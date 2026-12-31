@@ -1,0 +1,6 @@
+.cache/
+dist/
+artifacts/
+.DS_Store
+catalog-only/
+.wrangler/
