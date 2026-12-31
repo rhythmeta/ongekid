@@ -50,3 +50,16 @@ jobs:
             exit 0
           fi
           npx --yes wrangler@4.127.1 deploy
+          base=https://ongekid-assets.rhythmeta.org
+          digest=$(jq -er .sha256 dist/manifest.json)
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 15 "$base/manifest.json" -o live.json &&
+              jq -e --arg digest "$digest" '.sha256 == $digest' live.json; then
+              curl -fsS --retry 4 --retry-all-errors "$base/bundles/$digest.json" -o live-bundle.json
+              echo "$digest  live-bundle.json" | sha256sum --check
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Public manifest did not update"
+          exit 1
