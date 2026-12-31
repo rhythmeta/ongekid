@@ -34,7 +34,7 @@ const sizes = { bundleBytes: bytes.length }
 await mkdir(out + '/bundles', { recursive: true })
 if (!catalogOnly) sizes.jacketBytes = await jackets(payload.catalog.songs, out + '/jackets')
 await writeFile(out + bundle, bytes)
-const base = (process.env.STATIC_BASE_URL || 'https://ongeki-assets.rhythmeta.org').replace(/\/+$/, '')
+const base = (process.env.STATIC_BASE_URL || 'https://ongekid-assets.rhythmeta.org').replace(/\/+$/, '')
 await save(out + '/manifest.json', {
   schemaVersion: 1, product: 'ongekid', version: 'bundle-' + digest.slice(0, 16),
   bundle, sha256: digest, sizes, createdAt: new Date().toISOString(),

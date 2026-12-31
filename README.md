@@ -10,7 +10,7 @@
 npm run build:static-bundle
 ```
 
-完整产物在 `dist/`。部署前通过环境变量 `STATIC_BASE_URL` 指定资源域名，默认值为 `https://ongeki-assets.rhythmeta.org`。先上传 bundles 和 jackets，再替换 manifest，保留旧版本供下载中的客户端使用。
+完整产物在 `dist/`。部署前通过环境变量 `STATIC_BASE_URL` 指定资源域名，默认值为 `https://ongekid-assets.rhythmeta.org`。先上传 bundles 和 jackets，再替换 manifest，保留旧版本供下载中的客户端使用。
 
 - `manifest.json` 记录产品 ongekid、版本、SHA-256、源文件摘要、资源地址及大小。
 - `bundles/<sha256>.json` 包含 schemaVersion、catalog 和 aliases。aliases 暂为空。
@@ -31,4 +31,4 @@ npm run build:static-bundle
 
 ## 自动构建
 
-GitHub Actions 在 main 推送、手动触发和每日 UTC 02:25 构建。仓库变量 STATIC_BASE_URL 可覆盖资源地址。工作流上传产物和报告。设置 CLOUDFLARE_API_TOKEN 与 CLOUDFLARE_ACCOUNT_ID 两项 Actions 密钥后，main 分支构建成功会自动部署。自定义域名 `ongeki-assets.rhythmeta.org` 已绑定到 Worker，日常部署只更新资源，不修改域名路由。也可以在本地完成全量构建后运行 `wrangler deploy`。数据与封面归各自权利人所有。
+GitHub Actions 在 main 推送、手动触发和每日 UTC 02:25 构建。仓库变量 STATIC_BASE_URL 可覆盖资源地址。工作流上传产物和报告。设置 CLOUDFLARE_API_TOKEN 与 CLOUDFLARE_ACCOUNT_ID 两项 Actions 密钥后，main 分支构建成功会自动部署。自定义域名 `ongekid-assets.rhythmeta.org` 已绑定到 Worker，日常部署只更新资源，不修改域名路由。也可以在本地完成全量构建后运行 `wrangler deploy`。数据与封面归各自权利人所有。
