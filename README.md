@@ -31,4 +31,4 @@ npm run build:static-bundle
 
 ## 自动构建
 
-GitHub Actions 在 main 推送、手动触发和每日 UTC 02:25 构建。仓库变量 STATIC_BASE_URL 可覆盖资源地址。工作流上传产物和报告。设置 CLOUDFLARE_API_TOKEN 与 CLOUDFLARE_ACCOUNT_ID 两项 Actions 密钥后，main 分支构建成功会自动部署。也可以在本地完成全量构建后运行 `wrangler deploy`。数据与封面归各自权利人所有。
+GitHub Actions 在 main 推送、手动触发和每日 UTC 02:25 构建。仓库变量 STATIC_BASE_URL 可覆盖资源地址。工作流上传产物和报告。设置 CLOUDFLARE_API_TOKEN 与 CLOUDFLARE_ACCOUNT_ID 两项 Actions 密钥后，main 分支构建成功会自动部署。自定义域名 `ongeki-assets.rhythmeta.org` 已绑定到 Worker，日常部署只更新资源，不修改域名路由。也可以在本地完成全量构建后运行 `wrangler deploy`。数据与封面归各自权利人所有。
