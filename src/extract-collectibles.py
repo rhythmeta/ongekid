@@ -8,6 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import UnityPy
+from PIL import Image
+from UnityPy.enums import TextureFormat
 
 kinds = {
     "Card": "card",
@@ -46,6 +48,28 @@ def skill(key):
     )
 
 
+def decode_artwork(texture, kind):
+    image = texture.image
+    if kind != "ogPlate" or texture.m_TextureFormat != TextureFormat.RGB565:
+        return image
+
+    # MU3 UserPlate packs A and Y at full resolution. The blue plane stores
+    # horizontally subsampled Cb on the left and Cr on the right (4:2:2).
+    alpha, y, chroma = image.split()
+    width, height = image.size
+    if width % 2:
+        raise ValueError(f"Invalid UserPlate width: {width}")
+    cb, cr = (
+        chroma.crop((x, 0, x + width // 2, height)).resize(
+            image.size, Image.Resampling.BILINEAR
+        )
+        for x in (0, width // 2)
+    )
+    result = Image.merge("YCbCr", (y, cb, cr)).convert("RGB")
+    result.putalpha(alpha)
+    return result
+
+
 def item(pair):
     key, i = pair
     x = data[key][i]
@@ -70,14 +94,19 @@ def item(pair):
         if path:
             row["image"] = f"{kind}/{i}.webp"
             dest = Path(".cache/collections") / row["image"]
-            if not dest.exists() or dest.stat().st_mtime < path.stat().st_mtime:
+            # Older plate caches contain the packed channels rendered as RGB.
+            if (
+                kind == "ogPlate"
+                or not dest.exists()
+                or dest.stat().st_mtime < path.stat().st_mtime
+            ):
                 dest.parent.mkdir(exist_ok=True, parents=True)
                 obj = next(
                     o
                     for o in UnityPy.load(str(path)).objects
                     if o.type.name == "Texture2D"
                 )
-                obj.read().image.save(
+                decode_artwork(obj.read(), kind).save(
                     dest.with_suffix(".tmp"), format="WEBP", quality=87, method=2
                 )
                 dest.with_suffix(".tmp").replace(dest)
