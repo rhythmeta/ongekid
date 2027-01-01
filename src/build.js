@@ -15,6 +15,23 @@ const noteCounts = await json('data/note-counts.json')
 const { data, metadata } = await sources()
 const { payload, report } = merge(data, ids, supplements, noteCounts)
 payload.catalog.collectibles = await json('data/collectibles.json')
+// Translation files are independent of the game-data extraction. Missing keys fall back to Japanese.
+const translations = {}
+for (const language of ['zh-Hans', 'zh-Hant', 'en']) {
+  const entries = await json('data/translations/' + language + '.json')
+  let localized = 0
+  for (const item of payload.catalog.collectibles) {
+    const key = item.kind + '/' + item.id
+    const value = entries[key]
+    if (!value) continue
+    if (typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid ' + language + ' translation for ' + key)
+    item.translations ??= {}
+    item.translations[language] = value
+    localized++
+  }
+  translations[language] = localized
+}
+report.translations = translations
 report.collectibles = payload.catalog.collectibles.length
 await mkdir('artifacts', { recursive: true })
 await save('artifacts/report.json', report)
