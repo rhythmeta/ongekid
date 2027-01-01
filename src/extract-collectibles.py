@@ -77,10 +77,17 @@ def item(pair):
     row = dict(kind=kind, id=i, name=x.findtext("Name/str") or "")
     if key == "Card":
         row["rare"] = x.findtext("Rarity").replace("SRPlus", "SR+")
+        # LevelParam: trial, stars 1–5, N-only stars 7/9/11, then 超解花.
+        levels = [int(p.text) for p in x.findall("LevelParam/int")]
+        power = levels[1:6]
+        if row["rare"] == "N":
+            for upper in levels[6:9]:
+                power.extend([(power[-1] + upper) // 2, upper])
         row["card"] = dict(
             number=x.findtext("CardNumberString") or "",
             attribute=x.findtext("Attribute"),
-            power=[int(p.text) for p in x.findall("LevelParam/int")][1:6],
+            power=power,
+            enhancedPower=levels[9],
             skill=skill(x.findtext("SkillID/id")),
             enhanced=skill(x.findtext("ChoKaikaSkillID/id")),
         )
