@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises'
-import { sources, jackets, sha256, coverBase } from './download.js'
+import { sources, jackets, collections, voices, sha256, coverBase } from './download.js'
 import { merge } from './catalog.js'
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
@@ -14,6 +14,8 @@ const supplements = await json('data/supplements.json')
 const noteCounts = await json('data/note-counts.json')
 const { data, metadata } = await sources()
 const { payload, report } = merge(data, ids, supplements, noteCounts)
+payload.catalog.collectibles = await json('data/collectibles.json')
+report.collectibles = payload.catalog.collectibles.length
 await mkdir('artifacts', { recursive: true })
 await save('artifacts/report.json', report)
 console.log(Object.fromEntries(Object.entries(report).map(([k, v]) =>
@@ -34,6 +36,8 @@ const out = catalogOnly ? 'catalog-only' : 'dist'
 const sizes = { bundleBytes: bytes.length }
 await mkdir(out + '/bundles', { recursive: true })
 if (!catalogOnly) sizes.jacketBytes = await jackets(payload.catalog.songs, out + '/jackets')
+if (!catalogOnly) sizes.collectibleBytes = await collections(payload.catalog.collectibles, out)
+if (!catalogOnly) sizes.voiceBytes = await voices(payload.catalog.collectibles, out)
 await writeFile(out + bundle, bytes)
 const base = (process.env.STATIC_BASE_URL || 'https://ongekid-assets.rhythmeta.org').replace(/\/+$/, '')
 const jacketBaseUrl = catalogOnly ? coverBase : base + '/jackets/'
@@ -63,6 +67,10 @@ if (!catalogOnly) {
 /manifest.json
   Cache-Control: public, max-age=60, must-revalidate
 /bundles/*
+  Cache-Control: public, max-age=31536000, immutable
+/voices/*
+  Cache-Control: public, max-age=31536000, immutable
+/collections/*
   Cache-Control: public, max-age=31536000, immutable
 /jackets/*
   Cache-Control: public, max-age=31536000, immutable

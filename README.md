@@ -36,3 +36,17 @@ GitHub Actions 在 main 推送、手动触发和每日 UTC 02:25 构建。仓库
 ## 音符统计
 
 `data/note-counts.json` 按 songId 和 difficulty 保存 OGKR 的计数。更新时优先采用较新的有效谱面，跳过空文件。总音符数等于 tap、hold、side、shold（侧键长按）和 flick 之和，bell 单独计数。已有统计的谱面以此文件为准，缺少统计时沿用上游 total 和 bell。构建报告的 detailedCharts 记录详细谱面数，noteOverrides 列出覆盖的上游差异。
+
+## 收藏品
+
+`catalog.collectibles` 随曲库发布，包含卡片和技能、称号、姓名框、服装、配饰、系统语音和资料语音。WebP 和 Ogg Vorbis 文件按内容哈希寻址，客户端按需获取。常规构建读取 `data/collectibles.json`，缓存缺失时从已部署的静态资源恢复并校验 SHA-256。
+
+更新本地数据时，按本体、更新包、Option 的顺序传入目录。音频导出需要 PATH 中的 vgmstream-cli。示例中的路径应替换为实际路径。
+
+```sh
+uv run --with UnityPy python src/extract-collectibles.py base/GameData/A000 update/GameData/A000 option/A*
+uv run --with soundfile python src/extract-voices.py base/Sound
+npm run build:static-bundle
+```
+
+首发新素材时先从导入机器部署 dist，再提交索引供定时构建使用。游戏原文件和导出的二进制素材均不入库。

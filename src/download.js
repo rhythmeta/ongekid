@@ -64,3 +64,54 @@ export async function jackets(songs, directory) {
   await Promise.all(Array.from({ length: 8 }, worker))
   return total
 }
+
+// Rehydrate the artwork cache in CI from the last published static assets.
+// Newly extracted artwork must be deployed from the machine that imported it first.
+export async function collections(items, out) {
+  const queue = items.filter(item => item.image).values()
+  let total = 0
+  async function worker() {
+    for (const { kind, id, image, imageHash } of queue) {
+      if (!/^(card|ogPlate|attachment|navVoice)$/.test(kind) || !Number.isInteger(id) ||
+          image !== kind + '/' + id + '.webp' || !/^[a-f0-9]{64}$/.test(imageHash)) throw Error('Invalid collectible ' + image)
+      const cache = '.cache/collections/' + image
+      const path = '/collections/' + kind + '/' + id + '-' + imageHash + '.webp'
+      let bytes = await readFile(cache).catch(() => null)
+      if (!bytes || sha256(bytes) !== imageHash) {
+        bytes = await download('https://ongekid-assets.rhythmeta.org' + path)
+        if (sha256(bytes) !== imageHash) throw Error('Invalid artwork ' + path)
+        await mkdir('.cache/collections/' + kind, { recursive: true })
+        await writeFile(cache, bytes)
+      }
+      await mkdir(out + '/collections/' + kind, { recursive: true })
+      await writeFile(out + path, bytes)
+      total += bytes.length
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, worker))
+  return total
+}
+
+export async function voices(items, out) {
+  await mkdir(out + '/voices', { recursive: true })
+  await mkdir('.cache/voices', { recursive: true })
+  const queue = new Set(items.flatMap(item => (item.voices ?? []).map(clip => clip.path))).values()
+  let total = 0
+  async function worker() {
+    for (const path of queue) {
+      const hash = /^voices\/([a-f0-9]{64})\.ogg$/.exec(path)?.[1]
+      if (!hash) throw Error('Invalid voice path ' + path)
+      const cache = '.cache/' + path
+      let bytes = await readFile(cache).catch(() => null)
+      if (!bytes || sha256(bytes) !== hash) {
+        bytes = await download('https://ongekid-assets.rhythmeta.org/' + path)
+        if (sha256(bytes) !== hash) throw Error('Invalid voice ' + path)
+        await writeFile(cache, bytes)
+      }
+      await writeFile(out + '/' + path, bytes)
+      total += bytes.length
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, worker))
+  return total
+}
