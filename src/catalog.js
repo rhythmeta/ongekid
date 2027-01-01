@@ -19,13 +19,27 @@ function numeric(value) {
   return Number.isFinite(Number(value)) ? Number(value) : null
 }
 
-export function merge({ sega, otoge, arcade }, ids, supplements) {
+function mergeNotes(local, upstream, ref, report) {
+  if (local == null) return upstream
+  const { tap, hold, side, shold, flick, total, bell } = local
+  if (![tap, hold, side, shold, flick, total, bell].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      tap + hold + side + shold + flick !== total) {
+    throw Error('Invalid OGKR note counts: ' + ref.key + ' ' + ref.difficulty)
+  }
+  report.detailedCharts++
+  if (['total', 'bell'].some(k => upstream[k] != null && upstream[k] !== local[k])) {
+    report.noteOverrides.push({ ...ref, upstream, total, bell })
+  }
+  return { total, tap, hold, side, shold, flick, bell }
+}
+
+export function merge({ sega, otoge, arcade }, ids, supplements, noteCounts) {
   const official = index(sega, sourceKey)
   const extra = index(otoge, sourceKey)
   const primary = index(arcade.songs, arcadeKey)
   const report = {
     songs: primary.size, playable: 0, removed: 0, disappeared: Object.keys(ids).filter(key => !primary.has(key)), unmatched: [], idChanges: [],
-    conflicts: [], missing: [], levelZero: 0, supplements: [], levelChanges: [], newIds: {}
+    detailedCharts: 0, noteOverrides: [], conflicts: [], missing: [], levelZero: 0, supplements: [], levelChanges: [], newIds: {}
   }
   if (official.size < 1000 || extra.size < 1000) throw Error('Incomplete online catalog')
   for (const key of official.keys()) {
@@ -78,10 +92,10 @@ export function merge({ sega, otoge, arcade }, ids, supplements) {
         internalLevel: value == null ? null : value.toFixed(1),
         internalLevelValue: value, constantSource: source,
         noteDesigner: info?.[field + '_designer'] || sheet.noteDesigner,
-        noteCounts: {
+        noteCounts: mergeNotes(noteCounts[songId]?.[difficulty], {
           total: numeric(info?.[field + '_notes']) ?? sheet.noteCounts?.total ?? null,
           bell: numeric(info?.[field + '_bells']) ?? sheet.noteCounts?.bell ?? null
-        },
+        }, ref, report),
         chartLink: info?.[field + '_chart_link'] || null
       }
     })

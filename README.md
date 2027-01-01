@@ -32,3 +32,7 @@ npm run build:static-bundle
 ## 自动构建
 
 GitHub Actions 在 main 推送、手动触发和每日 UTC 02:25 构建。仓库变量 STATIC_BASE_URL 可覆盖资源地址。工作流上传产物和报告。设置 CLOUDFLARE_API_TOKEN 与 CLOUDFLARE_ACCOUNT_ID 两项 Actions 密钥后，main 分支构建成功会自动部署。自定义域名 `ongekid-assets.rhythmeta.org` 已绑定到 Worker，日常部署只更新资源，不修改域名路由。也可以在本地完成全量构建后运行 `wrangler deploy`。数据与封面归各自权利人所有。
+
+## 音符统计
+
+`data/note-counts.json` 按 songId 和 difficulty 保存 OGKR 的计数。更新时优先采用较新的有效谱面，跳过空文件。总音符数等于 tap、hold、side、shold（侧键长按）和 flick 之和，bell 单独计数。已有统计的谱面以此文件为准，缺少统计时沿用上游 total 和 bell。构建报告的 detailedCharts 记录详细谱面数，noteOverrides 列出覆盖的上游差异。

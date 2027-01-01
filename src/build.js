@@ -11,8 +11,9 @@ const save = async (path, value) => {
 const idsPath = 'data/song-id-map.json'
 const ids = await json(idsPath)
 const supplements = await json('data/supplements.json')
+const noteCounts = await json('data/note-counts.json')
 const { data, metadata } = await sources()
-const { payload, report } = merge(data, ids, supplements)
+const { payload, report } = merge(data, ids, supplements, noteCounts)
 await mkdir('artifacts', { recursive: true })
 await save('artifacts/report.json', report)
 console.log(Object.fromEntries(Object.entries(report).map(([k, v]) =>
@@ -46,7 +47,11 @@ await save(out + '/community-index.json', {
 await save(out + '/manifest.json', {
   schemaVersion: 1, product: 'ongekid', version: 'bundle-' + digest.slice(0, 16),
   bundle, sha256: digest, sizes, createdAt: new Date().toISOString(),
-  sources: { ...metadata, supplement: { url: supplements.source, contentSha256: sha256(JSON.stringify(supplements)) } },
+  sources: {
+    ...metadata,
+    supplement: { url: supplements.source, contentSha256: sha256(JSON.stringify(supplements)) },
+    noteCounts: { contentSha256: sha256(JSON.stringify(noteCounts)) }
+  },
   assets: { jacketBaseUrl }
 })
 console.log(out + '/manifest.json', sizes)
