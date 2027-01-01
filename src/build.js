@@ -35,16 +35,26 @@ await mkdir(out + '/bundles', { recursive: true })
 if (!catalogOnly) sizes.jacketBytes = await jackets(payload.catalog.songs, out + '/jackets')
 await writeFile(out + bundle, bytes)
 const base = (process.env.STATIC_BASE_URL || 'https://ongekid-assets.rhythmeta.org').replace(/\/+$/, '')
+const jacketBaseUrl = catalogOnly ? coverBase : base + '/jackets/'
+await save(out + '/community-index.json', {
+  schemaVersion: 1, game: 'ongekid',
+  songs: Object.fromEntries(payload.catalog.songs.map(({ songId }) => [songId, payload.aliases[songId] ?? []])),
+  catalog: payload.catalog.songs.map(({ songId, title, artist, imageName }) => ({
+    songIdentifier: songId, title, artist, coverUrl: jacketBaseUrl + encodeURIComponent(imageName)
+  }))
+})
 await save(out + '/manifest.json', {
   schemaVersion: 1, product: 'ongekid', version: 'bundle-' + digest.slice(0, 16),
   bundle, sha256: digest, sizes, createdAt: new Date().toISOString(),
   sources: { ...metadata, supplement: { url: supplements.source, contentSha256: sha256(JSON.stringify(supplements)) } },
-  assets: { jacketBaseUrl: catalogOnly ? coverBase : base + '/jackets/' }
+  assets: { jacketBaseUrl }
 })
 console.log(out + '/manifest.json', sizes)
 if (!catalogOnly) {
   await writeFile(out + '/_headers', `/*
   Access-Control-Allow-Origin: *
+/community-index.json
+  Cache-Control: public, max-age=300
 /manifest.json
   Cache-Control: public, max-age=60, must-revalidate
 /bundles/*
